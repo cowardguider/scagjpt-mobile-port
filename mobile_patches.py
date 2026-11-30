@@ -6,7 +6,7 @@ def patch(path, old, new, count=1):
     global count_ok, count_missing
     s = open(path, encoding="utf-8").read()
     if old not in s:
-        print("NOT FOUND:", path, old[:50])
+        print("NOT FOUND:", path, old[:60])
         count_missing += 1
         return
     open(path, "w", encoding="utf-8").write(s.replace(old, new, count))
@@ -14,7 +14,6 @@ def patch(path, old, new, count=1):
     count_ok += 1
 
 
-# ---------- util.gd ----------
 patch("code/autoloads/util.gd",
     'func get_mouse_position() -> Vector2i:\n\treturn DisplayServer',
     'func get_mouse_position() -> Vector2i:\n\tif OS.has_feature("mobile"):\n\t\treturn Vector2i(get_viewport().get_mouse_position())\n\treturn DisplayServer')
@@ -24,8 +23,6 @@ patch("code/autoloads/util.gd",
 patch("code/autoloads/util.gd",
     'func get_current_screen() -> int:',
     'func ios_scale() -> Vector2:\n\tif OS.has_feature("mobile"):\n\t\treturn Vector2(DisplayServer.window_get_size(0)) / get_viewport().get_visible_rect().size\n\treturn Vector2.ONE\n\n\nfunc get_global_mouse() -> Vector2i:\n\tif OS.has_feature("mobile"):\n\t\treturn Vector2i(get_viewport().get_mouse_position() * ios_scale())\n\treturn DisplayServer.mouse_get_position()\n\n\nfunc get_current_screen() -> int:')
-
-# ---------- character_worker.gd ----------
 patch("objects/character/character_worker.gd",
     'const TIME_LIMIT_TO_POKE: float = 0.15',
     'const TIME_LIMIT_TO_POKE: float = 0.35')
@@ -72,18 +69,15 @@ patch("objects/character/character_worker.gd",
     '\t\tScreenBounds.set_position(screen_coll_position, Vector2(0.5, 0.5), null)\n',
     '\t\tScreenBounds.set_position(screen_coll_position, Vector2(0.5, 0.5), null)\n\t\tif OS.has_feature("mobile"):\n\t\t\tif $Ragdoller.linear_velocity.length() < 0.2:\n\t\t\t\t_rest_time += get_process_delta_time()\n\t\t\telse:\n\t\t\t\t_rest_time = 0.0\n\t\t\tif _rest_time > 1.5:\n\t\t\t\t_rest_time = 0.0\n\t\t\t\tset_state(States.PLACED)\n\t\t\t\treturn\n')
 patch("objects/character/character_worker.gd",
-    '\t\t\tScreenBounds.clear_mouse_space_scale(6)\n',
-    '\t\t\tScreenBounds.clear_mouse_space_scale(6)\n\t\t\tif OS.has_feature("mobile"):\n\t\t\t\t_land_offset()\n')
+    '\t\t\t$Ragdoller.transform = Transform3D.IDENTITY\n\t\t\tScreenBounds.clear_mouse_space_scale(6)\n',
+    '\t\t\t$Ragdoller.transform = Transform3D.IDENTITY\n\t\t\tScreenBounds.clear_mouse_space_scale(6)\n\t\t\tif OS.has_feature("mobile"):\n\t\t\t\t_land_offset()\n')
 patch("objects/character/character_worker.gd",
     'func _process_after_anim():',
     'func _land_offset() -> void:\n\tvar ws = Vector2(DisplayServer.window_get_size(0))\n\tvar px_per_unit = ws.y / (2.0 * Globals.screen_collision.scale.y)\n\tvar vc = (rig.global_transform * rig.get_bounding_box()).get_center() - global_position\n\tvar body_up = $Ragdoller.global_transform.basis.get_scale().y\n\tvar t = Vector2(ScreenBounds.target_window_position)\n\tt.y -= (vc.y - body_up) * px_per_unit\n\tt.x = clampf(t.x, -ws.x / 2.0 + 240.0, ws.x / 2.0 - 240.0)\n\tt.y = clampf(t.y, -ws.y / 2.0 + 420.0, ws.y / 2.0 - 420.0)\n\tScreenBounds.set_position_raw(Vector2i(t))\n\n\nfunc _ios_hit() -> bool:\n\tif not OS.has_feature("mobile"):\n\t\treturn true\n\tvar cam = get_viewport().get_camera_3d()\n\tif cam == null:\n\t\treturn true\n\tvar bb = rig.global_transform * rig.get_bounding_box()\n\tvar rect = Rect2(cam.unproject_position(bb.get_endpoint(0)), Vector2.ZERO)\n\tfor i in range(1, 8):\n\t\trect = rect.expand(cam.unproject_position(bb.get_endpoint(i)))\n\treturn rect.grow(60.0).has_point(Vector2(get_viewport().get_mouse_position()))\n\n\nfunc _process_after_anim():')
 
-# ---------- screen_bounds.gd ----------
 patch("code/autoloads/screen_bounds.gd",
     '\n\tget_window().size = value\n',
     '\n\tif not OS.has_feature("mobile"):\n\t\tget_window().size = value\n')
-
-# ---------- camera_follower.gd ----------
 patch("objects/character/camera_follower.gd",
     '\tGlobals.camera = self\n',
     '\tGlobals.camera = self\n\tif OS.has_feature("mobile"):\n\t\tkeep_aspect = Camera3D.KEEP_WIDTH\n\t\tfov = 19.8\n')
@@ -102,35 +96,24 @@ patch("objects/character/camera_follower.gd",
 patch("objects/character/camera_follower.gd",
     'clampf(delta * 50, 0, 1)',
     '(1.0 if OS.has_feature("mobile") else clampf(delta * 50, 0, 1))')
-
-# ---------- roaming_controller.gd ----------
 patch("objects/character/roaming_controller.gd",
     'func get_random_roam_position(target_screen: int = Util.get_current_screen()) -> Vector2i:\n',
     'func get_random_roam_position(target_screen: int = Util.get_current_screen()) -> Vector2i:\n\tif OS.has_feature("mobile"):\n\t\tvar ws = DisplayServer.window_get_size(0)\n\t\treturn Vector2i(randi_range(-ws.x / 2 + 300, ws.x / 2 - 300), randi_range(-ws.y / 2 + 460, ws.y / 2 - 460))\n')
-
-# ---------- tutorial.gd ----------
 patch("objects/character/tutorial.gd",
     '\treturn UserConfig.get_value("game", "completed_tutorial", false)',
     '\tif OS.has_feature("mobile"):\n\t\treturn true\n\treturn UserConfig.get_value("game", "completed_tutorial", false)')
-
-# ---------- rig.gd (animation retarget) ----------
 patch("scenes/rigs/rig.gd",
     '\tskeleton = rig.get_child(0).get_node("Skeleton3D")\n',
     '\tskeleton = rig.get_child(0).get_node("Skeleton3D")\n\t_fix_animation_paths()\n')
 patch("scenes/rigs/rig.gd",
     'func set_animation_state(state: AnimationStates) -> void :',
     'func _fix_animation_paths() -> void:\n\tif animator == null or skeleton == null:\n\t\treturn\n\tvar root_node = animator.get_node_or_null(animator.root_node)\n\tif root_node == null:\n\t\treturn\n\tvar skel_path = str(root_node.get_path_to(skeleton))\n\tvar count = 0\n\tfor lib_name in animator.get_animation_library_list():\n\t\tvar lib = animator.get_animation_library(lib_name)\n\t\tfor anim_name in lib.get_animation_list():\n\t\t\tvar anim = lib.get_animation(anim_name)\n\t\t\tfor i in range(anim.get_track_count()):\n\t\t\t\tvar t = anim.track_get_type(i)\n\t\t\t\tif t == Animation.TYPE_POSITION_3D or t == Animation.TYPE_ROTATION_3D or t == Animation.TYPE_SCALE_3D:\n\t\t\t\t\tvar bone = anim.track_get_path(i).get_concatenated_subnames()\n\t\t\t\t\tif bone != "" and skeleton.find_bone(bone) >= 0:\n\t\t\t\t\t\tanim.track_set_path(i, NodePath(skel_path + ":" + bone))\n\t\t\t\t\t\tcount += 1\n\tanimation_tree.clear_caches()\n\tprinterr("[ANIMFIX] retargeted tracks: ", count, " path: ", skel_path)\n\n\nfunc set_animation_state(state: AnimationStates) -> void :')
-
-# ---------- dialogue.gd ----------
 patch("interface/dialogue/dialogue.gd",
     '\tif target_window:\n\t\tvar screen_position: Vector2i = DisplayServer.window_get_position(target_window.get_window_id())',
     '\tif OS.has_feature("mobile"):\n\t\t_ios_position(delta)\n\t\treturn\n\tif target_window:\n\t\tvar screen_position: Vector2i = DisplayServer.window_get_position(target_window.get_window_id())')
 patch("interface/dialogue/dialogue.gd",
     'func _process(delta: float) -> void :',
     'func _ios_position(delta: float) -> void:\n\tvar vp = Vector2(get_tree().root.get_visible_rect().size)\n\tvar ws = Vector2(get_contents_minimum_size())\n\tvar target = Vector2.ZERO\n\tis_going_downward = false\n\tif target_window:\n\t\tvar tp = Vector2(target_window.position)\n\t\tvar ts = Vector2(target_window.get_contents_minimum_size())\n\t\ttarget = tp + Vector2(ts.x / 2.0 - ws.x / 2.0, -10.0 - ws.y)\n\t\tif target_window.is_going_downward or target.y < 0.0:\n\t\t\tis_going_downward = true\n\t\t\ttarget = tp + Vector2(ts.x / 2.0 - ws.x / 2.0, ts.y + 10.0)\n\telif Globals.character:\n\t\tvar bb = Globals.character.rig.global_transform * Globals.character.rig.get_bounding_box()\n\t\tvar top = bb.get_center() + Vector3(0, bb.size.y + DIALOGUE_OFFSET, 0) / 2\n\t\ttarget = Globals.camera.unproject_position(top) - Vector2(ws.x / 2.0, ws.y)\n\t\tif target.y < 0.0:\n\t\t\tvar bottom = bb.get_center() + Vector3(0, -bb.size.y - BOTTOM_DIALOGUE_OFFSET, 0) / 2\n\t\t\ttarget = Globals.camera.unproject_position(bottom) - Vector2(ws.x / 2.0, 0.0)\n\t\t\tis_going_downward = true\n\ttarget.x = clampf(target.x, 0.0, maxf(vp.x - ws.x, 0.0))\n\ttarget.y = clampf(target.y, 0.0, maxf(vp.y - ws.y, 0.0))\n\tposition = Vector2i(Vector2(position).lerp(target, minf(delta * 10.0, 1.0)))\n\n\nfunc _process(delta: float) -> void :')
-
-# ---------- screen_collision.gd (screen-sized walls for throwing) ----------
-# first: swap desktop usable-rect lookups, THEN add the helper (order matters)
 patch("objects/screen_collisions/screen_collision.gd",
     'DisplayServer.screen_get_usable_rect(Util.get_current_screen())',
     '_screen_rect()', -1)
