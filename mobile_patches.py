@@ -72,8 +72,11 @@ patch("objects/character/character_worker.gd",
     '\t\tScreenBounds.set_position(screen_coll_position, Vector2(0.5, 0.5), null)\n',
     '\t\tScreenBounds.set_position(screen_coll_position, Vector2(0.5, 0.5), null)\n\t\tif OS.has_feature("mobile"):\n\t\t\tif $Ragdoller.linear_velocity.length() < 0.2:\n\t\t\t\t_rest_time += get_process_delta_time()\n\t\t\telse:\n\t\t\t\t_rest_time = 0.0\n\t\t\tif _rest_time > 1.5:\n\t\t\t\t_rest_time = 0.0\n\t\t\t\tset_state(States.PLACED)\n\t\t\t\treturn\n')
 patch("objects/character/character_worker.gd",
+    '\t\t\tScreenBounds.clear_mouse_space_scale(6)\n',
+    '\t\t\tScreenBounds.clear_mouse_space_scale(6)\n\t\t\tif OS.has_feature("mobile"):\n\t\t\t\t_land_offset()\n')
+patch("objects/character/character_worker.gd",
     'func _process_after_anim():',
-    'func _ios_hit() -> bool:\n\tif not OS.has_feature("mobile"):\n\t\treturn true\n\tvar cam = get_viewport().get_camera_3d()\n\tif cam == null:\n\t\treturn true\n\tvar bb = rig.global_transform * rig.get_bounding_box()\n\tvar rect = Rect2(cam.unproject_position(bb.get_endpoint(0)), Vector2.ZERO)\n\tfor i in range(1, 8):\n\t\trect = rect.expand(cam.unproject_position(bb.get_endpoint(i)))\n\treturn rect.grow(60.0).has_point(Vector2(get_viewport().get_mouse_position()))\n\n\nfunc _process_after_anim():')
+    'func _land_offset() -> void:\n\tvar ws = Vector2(DisplayServer.window_get_size(0))\n\tvar px_per_unit = ws.y / (2.0 * Globals.screen_collision.scale.y)\n\tvar vc = (rig.global_transform * rig.get_bounding_box()).get_center() - global_position\n\tvar body_up = $Ragdoller.global_transform.basis.get_scale().y\n\tvar t = Vector2(ScreenBounds.target_window_position)\n\tt.y -= (vc.y - body_up) * px_per_unit\n\tt.x = clampf(t.x, -ws.x / 2.0 + 240.0, ws.x / 2.0 - 240.0)\n\tt.y = clampf(t.y, -ws.y / 2.0 + 420.0, ws.y / 2.0 - 420.0)\n\tScreenBounds.set_position_raw(Vector2i(t))\n\n\nfunc _ios_hit() -> bool:\n\tif not OS.has_feature("mobile"):\n\t\treturn true\n\tvar cam = get_viewport().get_camera_3d()\n\tif cam == null:\n\t\treturn true\n\tvar bb = rig.global_transform * rig.get_bounding_box()\n\tvar rect = Rect2(cam.unproject_position(bb.get_endpoint(0)), Vector2.ZERO)\n\tfor i in range(1, 8):\n\t\trect = rect.expand(cam.unproject_position(bb.get_endpoint(i)))\n\treturn rect.grow(60.0).has_point(Vector2(get_viewport().get_mouse_position()))\n\n\nfunc _process_after_anim():')
 
 # ---------- screen_bounds.gd ----------
 patch("code/autoloads/screen_bounds.gd",
