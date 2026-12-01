@@ -129,6 +129,7 @@ func _process(delta) -> void:
         text += "state: " + str(CharacterWorker.States.find_key(ch.state)) + "  drags: " + str(drag_events) + "\n"
         text += "roam on: " + str(ch.roaming_enabled) + "  off: " + str(ScreenBounds.target_window_position) + "  rot: " + str(snappedf(ch.rotation_degrees.y, 1.0)) + "\n"
         text += "inmenu: " + str(_in_menu()) + "  scrollers: " + str(_get_scrollers().size()) + "  calls: " + str(calls) + "\n"
+        text += "box: " + str(ch.get_node("Ragdoller/CollisionShape3D").shape.size) + "  ctr: " + str(ch.get("_ragdoll_center")) + "\n"
         var rig = ch.rig
         if rig and rig.animation_tree:
             text += "tree: " + str(rig.animation_tree.get("parameters/state/current_state")) + "  active: " + str(rig.animation_tree.active) + "\n"
