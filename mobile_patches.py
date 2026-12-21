@@ -130,4 +130,11 @@ patch("objects/screen_collisions/screen_collision.gd",
     'func _process(_delta: float) -> void :\n',
     'func _process(_delta: float) -> void :\n\tif OS.has_feature("mobile"):\n\t\t_mobile_walls()\n\t\treturn\n')
 
+patch("project.godot", '[autoload]\n', '[autoload]\nIosMedia="*res://ios_media.gd"\n')
+patch("objects/character/character_worker.gd",
+    '\treturn rect.grow(60.0).has_point(Vector2(get_viewport().get_mouse_position()))',
+    '\tif IosMedia.covers(get_viewport().get_mouse_position()):\n\t\treturn false\n\treturn rect.grow(60.0).has_point(Vector2(get_viewport().get_mouse_position()))')
+patch("export_presets.cfg", 'accessible_from_files_app=false', 'accessible_from_files_app=true')
+patch("export_presets.cfg", 'accessible_from_itunes_sharing=false', 'accessible_from_itunes_sharing=true')
+
 print("Done:", count_ok, "patched,", count_missing, "not found")
