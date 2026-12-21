@@ -1,4 +1,4 @@
-# scagjpt-mobile-port-ios-
+# scagjpt-mobile-port
 
 FIRST EVER MOBILE PORT OF SCAGJPT HOORAY
 
